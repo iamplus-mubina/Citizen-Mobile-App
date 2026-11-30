@@ -24,15 +24,13 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    // 1. Resolve base URL first:
-    //    - Staging:    fetches from Firebase Firestore 'mn' collection (can be changed remotely)
-    //    - Production: reads from EXPO_PUBLIC_API_URL in .env (baked into build)
-    useBaseUrlStore.getState().initialize();
+    const initApp = async () => {
+      await useBaseUrlStore.getState().initialize();
 
-    // 2. System config and language init (these also depend on the base URL,
-    //    but they are resilient — they will retry if the URL is not yet ready)
-    useSystemConfigStore.getState().fetchSystemConfig();
-    useLanguageStore.getState().initLanguage();
+      useSystemConfigStore.getState().fetchSystemConfig();
+      useLanguageStore.getState().initLanguage();
+    };
+    initApp();
   }, []);
 
   useEffect(() => {

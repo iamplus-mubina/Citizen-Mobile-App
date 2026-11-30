@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { getStoredToken, removeStoredToken } from '@/services/api';
 import { citizenService } from '@/services/citizenService';
 import { useComplaintStore } from '@/store/useComplaintStore';
+import { useBaseUrlStore } from '@/store/useBaseUrlStore';
 import { colors } from '@/constants/Colors';
 
 export default function Index() {
@@ -14,6 +15,8 @@ export default function Index() {
 
     const checkAuth = async () => {
       try {
+        await useBaseUrlStore.getState().initialize();
+
         const token = await getStoredToken();
         if (!token) {
           if (isMounted) router.replace('/login');
@@ -31,13 +34,9 @@ export default function Index() {
         console.log('[Index] Auth validation error:', err?.response?.status || err?.message);
         if (err?.response?.status === 401) {
           await removeStoredToken();
-          if (isMounted) router.replace('/login');
-          return;
         }
-        // If it's a network glitch, still take them to home if token is present
-        const token = await getStoredToken();
-        if (token && isMounted) {
-          router.replace('/home');
+        if (isMounted) {
+          router.replace('/login');
           return;
         }
       }

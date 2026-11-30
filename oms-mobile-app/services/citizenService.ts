@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import { api, getStoredToken, BASE_URL } from './api';
+import { api, getStoredToken, getBaseUrl } from './api';
 import type {
   CitizenOnboardingPayload,
   AuthLoginResponse,
@@ -17,7 +17,7 @@ export const getFileViewUrl = (path?: string | null): string | null => {
   if (!path || typeof path !== 'string' || !path.trim()) return null;
   const trimmed = path.trim();
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
-  const baseUrl = api.defaults.baseURL || BASE_URL;
+  const baseUrl = getBaseUrl() || api.defaults.baseURL || '';
   // Files stored locally are served via /file-uploader/file2?path=<relative>
   // This covers citizen-complaints/, popular-services/, and any other local entityName folder
   const isLocal =
@@ -211,7 +211,7 @@ export const citizenService = {
     const type = fileType || (filename.endsWith('.png') ? 'image/png' : 'image/jpeg');
 
     const token = await getStoredToken();
-    const baseUrl = api.defaults.baseURL || BASE_URL;
+    const baseUrl = getBaseUrl() || api.defaults.baseURL || '';
     const uploadUrl = `${baseUrl}/file-uploader/upload2?entityName=${entityName}`;
 
     console.log('[uploadFile] Starting upload to:', uploadUrl, 'fileUri:', fileUri, 'name:', filename, 'type:', type);

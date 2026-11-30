@@ -12,12 +12,19 @@ import { useBaseUrlStore } from '@/store/useBaseUrlStore';
 export const getBaseUrl = (): string => useBaseUrlStore.getState().baseUrl;
 
 export const api = axios.create({
+  baseURL: useBaseUrlStore.getState().baseUrl,
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
     'Accept-Language': 'en',
   },
 });
+
+useBaseUrlStore.subscribe((state) => {
+  api.defaults.baseURL = state.baseUrl;
+});
+
+export const BASE_URL = useBaseUrlStore.getState().baseUrl;
 
 // In-memory fallback token cache in case AsyncStorage is unavailable
 let memoryToken: string | null = null;
@@ -74,6 +81,11 @@ export const removeStoredToken = async (): Promise<void> => {
 // is picked up without restarting the app.
 api.interceptors.request.use(
   async (config) => {
+    const { isReady, initialize } = useBaseUrlStore.getState();
+    if (!isReady) {
+      await initialize();
+    }
+
     // Inject the current base URL from store (staging = Firebase, prod = .env)
     config.baseURL = getBaseUrl();
 

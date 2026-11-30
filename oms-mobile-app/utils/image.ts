@@ -1,4 +1,4 @@
-import { BASE_URL } from '@/services/api';
+import { getBaseUrl } from '@/services/api';
 
 // One-time diagnostic log to verify image URL resolution in release builds
 let _imageUrlLogged = false;
@@ -65,7 +65,7 @@ export function getCleanImageUrl(photo: any): string | null {
     // Relative server path from file-uploader
     // citizen-complaints/ and popular-services/ are saved locally via upload2 and served via file2
     // system-config (branding images) and other entities are in S3 and served via downloadS3
-    const baseUrl = BASE_URL;
+    const baseUrl = getBaseUrl();
     const isLocalEntity =
       trimmed.startsWith('citizen-complaints/') ||
       trimmed.startsWith('popular-services/');
@@ -75,7 +75,6 @@ export function getCleanImageUrl(photo: any): string | null {
     // Log the first resolved image URL to help diagnose release build issues
     if (!_imageUrlLogged) {
       _imageUrlLogged = true;
-      console.log('[OMS Image] BASE_URL:', baseUrl, '| Resolved:', resolvedUrl);
     }
 
     return resolvedUrl;

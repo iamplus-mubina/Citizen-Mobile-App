@@ -1,56 +1,61 @@
-/**
- * Firebase Firestore helper — fetches the staging base URL.
- *
- * The Citizen app (staging) reads base_url from the Firestore 'mn' collection.
- * This is the SAME collection the OMS Flutter app uses, so changing base_url
- * in Firebase console immediately affects all staging devices on next launch.
- *
- * Firestore structure:
- *   Collection: mn
- *     └── (document with company_code: "citizen_staging")
- *           ├── base_url: "https://current-demo-api.digitaloms.in"
- *           └── company_code: "citizen_staging"
- *
- * To switch demo client:
- *   Firebase console → Firestore → mn → citizen_staging document → edit base_url → Save.
- *   No rebuild needed. App picks up the new URL on next launch.
- */
 
-import firestore from '@react-native-firebase/firestore';
+import axios from 'axios';
 
-/** The company_code value that identifies the Citizen staging config document. */
+const FIRESTORE_PROJECT_ID = 'digital-oms-app';
 const CITIZEN_STAGING_CODE = 'citizen_staging';
 
 /**
- * Fetches the document from 'mn' collection where company_code == 'citizen_staging'
- * and returns its base_url field value.
- *
- * Returns null if document is not found or on network error.
+ * Queries Firestore via HTTPS REST API for the document in 'mn'
+ * where company_code == 'citizen_staging' and returns its base_url.
  */
 export async function fetchBaseUrlFromFirebase(): Promise<string | null> {
   try {
-    const snapshot = await firestore()
-      .collection('mn')
-      .where('company_code', '==', CITIZEN_STAGING_CODE)
-      .limit(1)
-      .get();
+    const endpoint = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/(default)/documents:runQuery`;
 
-    if (!snapshot.empty) {
-      const data = snapshot.docs[0].data();
-      const url = (data.base_url as string | undefined)?.trim().replace(/\/+$/, '');
+    const response = await axios.post(
+      endpoint,
+      {
+        structuredQuery: {
+          from: [{ collectionId: 'mn' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'company_code' },
+              op: 'EQUAL',
+              value: { stringValue: CITIZEN_STAGING_CODE },
+            },
+          },
+          limit: 1,
+        },
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        timeout: 5000,
+      }
+    );
+
+    const results = response.data;
+    if (Array.isArray(results) && results.length > 0 && results[0]?.document) {
+      const doc = results[0].document;
+      const rawUrl = doc.fields?.base_url?.stringValue;
+      const url = rawUrl?.trim()?.replace(/\/+$/, '');
+
       if (url) {
-        console.log('[Firebase] Fetched base_url for citizen_staging:', url);
+        console.log('[Firebase REST] Fetched base_url for citizen_staging:', url);
         return url;
       }
-      console.warn('[Firebase] Document found but base_url is empty.');
+      console.warn('[Firebase REST] Document found but base_url is empty.');
     } else {
       console.warn(
-        '[Firebase] No document found with company_code == "citizen_staging" in mn collection. ' +
-        'Please create it in Firebase console.'
+        '[Firebase REST] No document found with company_code == "citizen_staging" in mn collection.'
       );
     }
   } catch (err: any) {
-    console.warn('[Firebase] Failed to fetch base_url from Firestore:', err?.message || err);
+    console.warn(
+      '[Firebase REST] Failed to fetch base_url from Firestore:',
+      err?.response?.data || err?.message || err
+    );
   }
 
   return null;
